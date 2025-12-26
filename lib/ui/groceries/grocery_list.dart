@@ -10,7 +10,12 @@ class GroceryList extends StatefulWidget {
   State<GroceryList> createState() => _GroceryListState();
 }
 
+enum _GroceryTab { groceryList, searchTab }
+
 class _GroceryListState extends State<GroceryList> {
+  _GroceryTab currentTab = _GroceryTab.groceryList;
+  final TextEditingController searchController = TextEditingController();
+  String searchInput = '';
 
   void onCreate() async {
     // Navigate to the form screen using the Navigator push
@@ -26,15 +31,65 @@ class _GroceryListState extends State<GroceryList> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    Widget content = const Center(child: Text('No items added yet.'));
+  void initState() {
+    super.initState();
+    searchController.addListener(() {
+      setState(() {
+        searchInput = searchController.text;
+      });
+    });
+  }
 
-    if (dummyGroceryItems.isNotEmpty) {
-      //  Display groceries with an Item builder and  LIst Tile
-      content = ListView.builder(
-        itemCount: dummyGroceryItems.length,
-        itemBuilder: (context, index) =>
-            GroceryTile(grocery: dummyGroceryItems[index]),
+  @override
+  void dispose() {
+    searchController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    Widget content;
+
+    if (currentTab == _GroceryTab.groceryList) {
+      if (dummyGroceryItems.isNotEmpty) {
+        content = ListView.builder(
+          itemCount: dummyGroceryItems.length,
+          itemBuilder: (context, index) =>
+              GroceryTile(grocery: dummyGroceryItems[index]),
+        );
+      } else {
+        content = const Center(child: Text('No items added yet.'));
+      }
+    } else {
+
+      final filteredGroceries = dummyGroceryItems
+          .where(
+            (g) => g.name.toLowerCase().startsWith(searchInput.toLowerCase()),
+          ).toList();
+
+      content = Column(
+        children: [
+          Padding(
+            padding: EdgeInsets.fromLTRB(16, 12, 16, 8),
+            child: TextField(
+              controller: searchController,
+              decoration: InputDecoration(
+                border: UnderlineInputBorder(),
+                hintText: "Filter by name",
+              ),
+            ),
+          ),
+          const Divider(height: 1),
+          Expanded(
+            child: filteredGroceries.isNotEmpty
+                ? ListView.builder(
+                    itemCount: filteredGroceries.length,
+                    itemBuilder: (context, index) =>
+                        GroceryTile(grocery: filteredGroceries[index]),
+                  )
+                : const Center(child: Text("No match")),
+          ),
+        ],
       );
     }
 
@@ -44,6 +99,22 @@ class _GroceryListState extends State<GroceryList> {
         actions: [IconButton(onPressed: onCreate, icon: const Icon(Icons.add))],
       ),
       body: content,
+      bottomNavigationBar: BottomNavigationBar(
+        currentIndex: currentTab.index,
+        selectedItemColor: Colors.blue,
+        onTap: (index) {
+          setState(() {
+            currentTab = _GroceryTab.values[index];
+          });
+        },
+        items: [
+          BottomNavigationBarItem(
+            icon: Icon(Icons.local_grocery_store),
+            label: 'GroceryList',
+          ),
+          BottomNavigationBarItem(icon: Icon(Icons.search), label: 'Search'),
+        ],
+      ),
     );
   }
 }
